@@ -10,8 +10,10 @@
 body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;max-width:640px;margin:auto}
 textarea,select,button{width:100%;box-sizing:border-box;font:inherit;padding:10px;margin:5px 0;border-radius:8px;border:1px solid #8886;background:var(--card);color:var(--fg)}
 input[type=color]{display:block;width:100%;height:38px}canvas{width:100%;border-radius:8px}button{font-weight:700;cursor:pointer}#out{font:11px monospace}
+#view{display:block;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;max-height:40vh;object-fit:contain;background:var(--bg)}
 </style></head><body>
 <h2>Pixel Banner Maker</h2>
+<canvas id="view"></canvas>
 <label>Your words (up to 3 lines, about 11 letters each)<textarea id="text" rows="3">RALLY NOW</textarea></label>
 <select id="style" aria-label="Color theme"></select>
 <div style="display:flex;gap:6px"><label style="flex:1">Letters<input type="color" id="c0"></label><label style="flex:1">Background<input type="color" id="c1"></label><label style="flex:1">Accent<input type="color" id="c2"></label></div>
@@ -22,7 +24,6 @@ input[type=color]{display:block;width:100%;height:38px}canvas{width:100%;border-
 <label>Blink speed<select id="speed"><option value="2">Slow</option><option value="4" selected>Normal</option><option value="8">Fast</option></select></label>
 <label><input type="checkbox" id="bright" checked> Bright disco (not tinted by letter color)</label>
 <button id="rand">🎲 Surprise me</button>
-<canvas id="view"></canvas>
 <div id="info"></div>
 <button id="copy">Copy code</button>
 <textarea id="out" rows="6" readonly aria-label="Banner code"></textarea>
