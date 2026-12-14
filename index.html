@@ -1,0 +1,85 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pixel Banner Maker</title>
+<meta name="claude:search" content="A pixel banner maker for game chat and mail rich text. Type words, pick a color style, preview the block-letter banner and copy its TextMeshPro code.">
+<style>
+:root{--bg:#f4f4f7;--fg:#17171c;--card:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111116;--fg:#eee;--card:#1d1d25;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#111116;--fg:#eee;--card:#1d1d25;color-scheme:dark}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;max-width:640px;margin:auto}
+textarea,select,button{width:100%;box-sizing:border-box;font:inherit;padding:10px;margin:5px 0;border-radius:8px;border:1px solid #8886;background:var(--card);color:var(--fg)}
+input[type=color]{display:block;width:100%;height:38px}canvas{width:100%;border-radius:8px}button{font-weight:700;cursor:pointer}#out{font:11px monospace}
+</style></head><body>
+<h2>Pixel Banner Maker</h2>
+<label>Your words (up to 3 lines, about 11 letters each)<textarea id="text" rows="3">RALLY NOW</textarea></label>
+<select id="style" aria-label="Color theme"></select>
+<div style="display:flex;gap:6px"><label style="flex:1">Letters<input type="color" id="c0"></label><label style="flex:1">Background<input type="color" id="c1"></label><label style="flex:1">Accent<input type="color" id="c2"></label></div>
+<label>Flashing letters<select id="lamp"><option>Off</option><option selected>Full blink</option><option>Sparkling edges</option><option>Left to right</option><option>Center ripple</option><option>Twinkling stars</option></select></label>
+<label>Letter effect<select id="fx"></select></label>
+<label>Background pattern<select id="back"></select></label>
+<label>Border<select id="frame"></select></label>
+<label>Blink speed<select id="speed"><option value="2">Slow</option><option value="4" selected>Normal</option><option value="8">Fast</option></select></label>
+<label><input type="checkbox" id="bright" checked> Bright disco (not tinted by letter color)</label>
+<button id="rand">🎲 Surprise me</button>
+<canvas id="view"></canvas>
+<div id="info"></div>
+<button id="copy">Copy code</button>
+<textarea id="out" rows="6" readonly aria-label="Banner code"></textarea>
+<script>
+const F={A:".##.|#..#|####|#..#|#..#",B:"###.|#..#|###.|#..#|###.",C:".###|#...|#...|#...|.###",D:"###.|#..#|#..#|#..#|###.",E:"####|#...|###.|#...|####",F:"####|#...|###.|#...|#...",G:".###|#...|#.##|#..#|.###",H:"#..#|#..#|####|#..#|#..#",I:"###|.#.|.#.|.#.|###",J:"..##|...#|...#|#..#|.##.",K:"#..#|#.#.|##..|#.#.|#..#",L:"#...|#...|#...|#...|####",M:"#...#|##.##|#.#.#|#...#|#...#",N:"#..#|##.#|##.#|#.##|#..#",O:".##.|#..#|#..#|#..#|.##.",P:"###.|#..#|###.|#...|#...",Q:".##.|#..#|#..#|#.#.|.#.#",R:"###.|#..#|###.|#.#.|#..#",S:".###|#...|.##.|...#|###.",T:"#####|..#..|..#..|..#..|..#..",U:"#..#|#..#|#..#|#..#|.##.",V:"#...#|#...#|#...#|.#.#.|..#..",W:"#...#|#...#|#.#.#|##.##|#...#",X:"#..#|#..#|.##.|#..#|#..#",Y:"#...#|.#.#.|..#..|..#..|..#..",Z:"####|...#|.##.|#...|####",0:".##.|#.##|##.#|#..#|.##.",1:".#.|##.|.#.|.#.|###",2:"###.|...#|.##.|#...|####",3:"###.|...#|.##.|...#|###.",4:"#..#|#..#|####|...#|...#",5:"####|#...|###.|...#|###.",6:".##.|#...|###.|#..#|.##.",7:"####|...#|..#.|.#..|.#..",8:".##.|#..#|.##.|#..#|.##.",9:".##.|#..#|.###|...#|.##."," ":"..|..|..|..|..","!":"#|#|#|.|#","-":"...|...|###|...|..."};
+const S={"Mint (like yours)":["#98FFB3","#000000","#552542"],"Blood red":["#FF3B3B","#140000","#5A1010"],"Gold":["#FFD447","#1A1200","#6B4E00"],"Ice blue":["#6FE3FF","#001020","#123C66"],"Purple neon":["#D77BFF","#0D0018","#3D1466"],"Rainbow letters":["rainbow","#000000","#333355"],"Toxic zombie":["#B6FF00","#0B1400","#2F4A00"],"Fire":["#FF8A1F","#1C0500","#8A1C00"],"Pink candy":["#FF6FB5","#22000F","#7A1548"],"Black on gold":["#111111","#FFC83D","#8A5A00"],"White on red":["#FFFFFF","#A80F18","#3A0005"],"Ghost white":["#F2F2F2","#000000","#555555"]};
+const P=["#FF4D6D","#FFD447","#4DFFB8","#4DB8FF","#D77BFF"];
+const W=74,$=id=>document.getElementById(id);
+const O={fx:["Solid","Two-tone fade","Rainbow rows","Rainbow letters","3D shadow","Cut-out block","Candy stripes","Sparkle"],back:["Plain","Polka dots","Diagonal lines","Checker","Side bars","Scan lines"],frame:["Disco blinking","Disco wave","Solid","Checker","Dashes","Rainbow stripes","Dotted lights","Double line","No border"]};
+for(const k in S)$("style").add(new Option(k));
+for(const k in O)for(const v of O[k])$(k).add(new Option(v));
+function theme(){const [f,b,e]=S[$("style").value];$("c0").value=(f==="rainbow"?"#FFFFFF":f).toLowerCase();$("c1").value=b.toLowerCase();$("c2").value=e.toLowerCase();if(f==="rainbow")$("fx").selectedIndex=3}
+let last,tick=0;
+function draw(){
+ const fg=$("c0").value,bg=$("c1").value,ac=$("c2").value,fx=$("fx").selectedIndex,bk=$("back").selectedIndex,f=$("frame").selectedIndex,fps=$("speed").value,bad=[],mask=[[],[],[]];
+ $("text").value.toUpperCase().split("\n").map(s=>s.trim()).filter(Boolean).slice(0,3).forEach((line,i)=>{
+  let p=["","","","",""];
+  for(const ch of line){if(!F[ch]){bad.push(ch);continue}
+   const g=F[ch].split("|"),gap=p[0]?".":"";
+   if(p[0].length+gap.length+g[0].length>68){bad.push("(line "+(i+1)+" cut)");break}
+   p=p.map((r,j)=>r+gap+g[j])}
+  const left=Math.floor((W-p[0].length)/2);
+  p.forEach(r=>mask.push((".".repeat(left)+r).padEnd(W,".")));
+  mask.push([])});
+ const on=(x,y)=>mask[y]&&mask[y][x]==="#";
+ const L=$("lamp").selectedIndex,edge=(x,y)=>!(on(x-1,y)&&on(x+1,y)&&on(x,y-1)&&on(x,y+1));
+ const rows=mask.map((_,y)=>Array.from({length:W},(_,x)=>{
+  if(on(x,y)&&L&&(L!==2||edge(x,y)))return "*"+[0,0,(x+y)%3,Math.floor(x/3)%3,Math.floor(Math.abs(x-W/2)/3)%3,(x*7+y*5)%3][L];
+  if(on(x,y))return [fg,y%6<3?fg:ac,P[y%5],P[Math.floor(x/5)%5],fg,bg,(x+y)%4<2?fg:ac,(x*7+y*3)%5?fg:"#ffffff"][fx];
+  if(fx===4&&on(x-1,y-1))return ac;
+  if(fx===5&&y>1&&y<mask.length-1&&x>1&&x<W-2)return fg;
+  return [false,x%4===0&&y%2===0,(x+y)%8===0,(Math.floor(x/2)+y)%2===0,x<3||x>W-4,y%2===0][bk]?ac:bg}));
+ const col=Array.from({length:68},(_,i)=>[ac,ac,ac,i%4<2?ac:fg,i%6<4?ac:bg,P[(i>>2)%5],i%2?bg:fg,ac,bg][f]);
+ const br=$("bright").checked;
+ const run=a=>{let t="";for(let i=0,j;i<a.length;i=j){const lit=a[i][0]==="*";for(j=i;j<a.length&&(lit?a[j][0]==="*":a[j]===a[i]);j++);t+=lit?"<mark="+ac+"><color="+(br?"#FFFFFF":fg)+">"+a.slice(i,j).map(v=>'<sprite anim="'+["13,16,","12,15,","11,14,"][v[1]]+fps+'" tint=1>').join("")+"<color="+fg+"></mark>":"<mark="+a[i]+">"+".".repeat(j-i)+"</mark>"}return t};
+ const spr=["13,16,","12,15,","11,14,"];
+ const mid=f<2?"<mark="+ac+">"+(br?"<color=#FFFFFF>":"")+col.map((_,i)=>'<sprite anim="'+spr[f?Math.floor(i/6)%3:i%3]+fps+'" tint=1>').join("")+(br?"<color="+fg+">":"")+"</mark>":run(col);
+ const strip="<mark="+bg+">...</mark>"+mid+"<mark="+bg+">...</mark>";
+ const lines=rows.map(run);
+ if(f!==8){const n=f===7?[strip,strip]:[strip];lines.splice(1,0,...n);lines.push(...n,run(Array(W).fill(bg)))}
+ const code="<align=left><size=5><line-height=12.8><mspace=8><color="+fg+">"+lines.join("\n");
+ $("out").value=code;
+ $("info").textContent=code.length.toLocaleString()+" / 20,000 characters"+(code.length>20000?" · TOO LONG: use shorter text or Sparkling edges":"")+(bad.length?" · skipped: "+bad.join(" "):"");
+ const view=rows.slice();
+ if(f!==8){const n=f===7?["S","S"]:["S"];view.splice(1,0,...n);view.push(...n,Array(W).fill(bg))}
+ last={view,bg,col,f,fps,L,fg,ac};paint();
+}
+function paint(){
+ const {view,bg,col,f,L,fg,ac}=last,c=$("view"),x=c.getContext("2d");c.width=W*8;c.height=view.length*13;
+ view.forEach((r,y)=>{for(let i=0;i<W;i++){x.fillStyle=r==="S"?(i<3||i>70?bg:col[i-3]):r[i];x.fillRect(i*8,y*13,8,13);
+   if(r!=="S"&&r[i][0]==="*"){x.fillStyle=ac;x.fillRect(i*8,y*13,8,13);x.fillStyle=(+r[i][1]+tick)%(L===1?2:3)?fg:"#ffffff";x.globalAlpha=(+r[i][1]+tick)%(L===1?2:3)===1?.35:1;x.fillRect(i*8+1,y*13+2,6,9);x.globalAlpha=1}}
+  if(r==="S"&&f<2)for(let i=3;i<71;i++){x.fillStyle=P[((f?(i-3)/6|0:i)+tick)%5];x.fillRect(i*8+1,y*13+3,6,7)}});
+}
+$("style").onchange=()=>{theme();draw()};
+for(const id of ["text","c0","c1","c2","fx","back","frame","speed","bright","lamp"])$(id).oninput=draw;
+$("rand").onclick=()=>{for(const id of ["style","fx","back","frame"])$(id).selectedIndex=Math.random()*$(id).length|0;const k=$("fx").selectedIndex;theme();$("fx").selectedIndex=k;draw()};
+(function loop(){if(last&&(last.f<2||last.L)){tick++;paint()}setTimeout(loop,1600/$("speed").value)})();
+$("copy").onclick=async()=>{const o=$("out");try{await navigator.clipboard.writeText(o.value)}catch(e){o.select();document.execCommand("copy")}$("copy").textContent="Copied ✓";setTimeout(()=>$("copy").textContent="Copy code",1500)};
+theme();draw();
+</script></body></html>
